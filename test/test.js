@@ -844,6 +844,50 @@ describe("follow-redirects", function () {
       });
   });
 
+  it("removes headers case-insensitively across redirects", function () {
+    app.get("/a", redirectsTo("/b"));
+    app.get("/b", function (req, res) {
+      res.end(JSON.stringify(req.headers));
+    });
+
+    return server.start(app)
+      .then(asPromise(function (resolve, reject) {
+        var options = Object.assign(url.parse("http://localhost:3600/a"), {
+          headers: { "My-Header": "my value", "My-Header-2": "other value" },
+        });
+        var req = http.request(options, concatJson(resolve, reject));
+        req.removeHeader("my-header");
+        assert.equal(req.getHeader("My-Header"), undefined);
+        req.end();
+      }))
+      .then(function (res) {
+        var headers = res.parsedJson;
+        assert.equal(headers["my-header"], undefined);
+        assert.equal(headers["my-header-2"], "other value");
+      });
+  });
+
+  it("sets headers case-insensitively across redirects", function () {
+    app.get("/a", redirectsTo("/b"));
+    app.get("/b", function (req, res) {
+      res.end(JSON.stringify(req.headers));
+    });
+
+    return server.start(app)
+      .then(asPromise(function (resolve, reject) {
+        var req = http.request("http://localhost:3600/a", concatJson(resolve, reject));
+        req.setHeader("My-Header", "first");
+        req.setHeader("my-header", "second");
+        req.setHeader("My-Header", "third");
+        assert.equal(req.getHeader("my-header"), "third");
+        req.end();
+      }))
+      .then(function (res) {
+        var headers = res.parsedJson;
+        assert.equal(headers["my-header"], "third");
+      });
+  });
+
   it("should provide setNoDelay", function () {
     app.get("/a", redirectsTo("/b"));
     app.get("/b", sendsJson({ foo: "bar" }));

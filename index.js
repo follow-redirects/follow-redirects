@@ -203,14 +203,15 @@ RedirectableRequest.prototype.end = function (data, encoding, callback) {
 
 // Sets a header value on the current native request
 RedirectableRequest.prototype.setHeader = function (name, value) {
-  this._options.headers[name] = value;
   this._currentRequest.setHeader(name, value);
+  removeHeaderByName(name, this._options.headers);
+  this._options.headers[name] = value;
 };
 
 // Clears a header value on the current native request
 RedirectableRequest.prototype.removeHeader = function (name) {
-  delete this._options.headers[name];
   this._currentRequest.removeHeader(name);
+  removeHeaderByName(name, this._options.headers);
 };
 
 // Global timeout for all underlying requests
@@ -646,6 +647,11 @@ function removeMatchingHeaders(regex, headers) {
   }
   return (lastValue === null || typeof lastValue === "undefined") ?
     undefined : String(lastValue).trim();
+}
+
+// Header names are case-insensitive (RFC7230§3.2)
+function removeHeaderByName(name, headers) {
+  removeMatchingHeaders(new RegExp("^" + escapeRegex(name) + "$", "i"), headers);
 }
 
 function createErrorType(code, message, baseClass) {
