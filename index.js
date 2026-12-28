@@ -305,9 +305,21 @@ RedirectableRequest.prototype._sanitizeOptions = function (options) {
   // Convert [header1, value1, header2, value2, …] to object
   else if (Array.isArray(options.headers)) {
     var headerList = options.headers;
+    var firstNames = Object.create(null);
     options.headers = {};
     for (var i = 0; i < headerList.length; i += 2) {
-      options.headers[headerList[i]] = headerList[i + 1];
+      // A repeated name keeps all of its values,
+      // as duplicates are not merged in the array format
+      var key = String(headerList[i]).toLowerCase();
+      if (key in firstNames) {
+        var name = firstNames[key];
+        options.headers[name] =
+          [].concat(options.headers[name], headerList[i + 1]);
+      }
+      else {
+        firstNames[key] = headerList[i];
+        options.headers[headerList[i]] = headerList[i + 1];
+      }
     }
   }
   // Ensure sensitive headers are always present

@@ -844,7 +844,28 @@ describe("follow-redirects", function () {
       });
   });
 
-  it("should provide setNoDelay", function () {
+     it("should keep repeated headers given as an array", function () {
+       app.get("/a", function (req, res) {
+         res.end(JSON.stringify(req.headers));
+       });
+ 
+       var opts = url.parse("http://localhost:3600/a");
+       opts.headers = [
+         "Cookie", "a=1", "cookie", "b=2",
+         "X-Tag", "one", "X-Tag", "two",
+       ];
+ 
+       return server.start(app)
+         .then(asPromise(function (resolve, reject) {
+           http.get(opts, concatJson(resolve, reject)).on("error", reject);
+         }))
+         .then(function (res) {
+           assert.equal(res.parsedJson.cookie, "a=1; b=2");
+           assert.equal(res.parsedJson["x-tag"], "one, two");
+         });
+     });
+
+     it("should provide setNoDelay", function () {
     app.get("/a", redirectsTo("/b"));
     app.get("/b", sendsJson({ foo: "bar" }));
 
